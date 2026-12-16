@@ -10,6 +10,7 @@ from app.routes.review import router as review_router
 
 from app.database.init_db import init_db
 
+from app.routes.research_intelligence import router as research_intelligence_router
 
 init_db()
 
@@ -23,6 +24,8 @@ app.include_router(companies_router)
 app.include_router(research_router)
 app.include_router(validation_router)
 app.include_router(review_router)
+app.include_router(research_intelligence_router)
+
 
 
 @app.get("/health")
