@@ -111,6 +111,24 @@ def _transfer_criterion_mappings(connection, candidate_id, finding_id):
     )
 
 
+def _transfer_research_dimension_mappings(connection, candidate_id, finding_id):
+    """Copy the candidate's research dimensions onto its accepted finding."""
+    connection.execute(
+        """
+        INSERT INTO finding_research_dimension_mappings (
+            finding_id,
+            dimension_id
+        )
+        SELECT
+            ?,
+            dimension_id
+        FROM candidate_research_dimension_mappings
+        WHERE candidate_id = ?
+        """,
+        (finding_id, candidate_id),
+    )
+
+
 def _create_accepted_finding(connection, candidate):
     if candidate["source_id"] is None:
         raise ValueError(
@@ -143,6 +161,11 @@ def _create_accepted_finding(connection, candidate):
     finding_id = cursor.lastrowid
 
     _transfer_criterion_mappings(
+        connection,
+        candidate["id"],
+        finding_id,
+    )
+    _transfer_research_dimension_mappings(
         connection,
         candidate["id"],
         finding_id,

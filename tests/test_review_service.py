@@ -82,6 +82,26 @@ def db():
                 REFERENCES research_findings(id)
         );
 
+        CREATE TABLE candidate_research_dimension_mappings (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            candidate_id INTEGER NOT NULL,
+            dimension_id TEXT NOT NULL CHECK (length(trim(dimension_id)) > 0),
+            UNIQUE (candidate_id, dimension_id),
+            FOREIGN KEY (candidate_id)
+                REFERENCES extraction_candidates(id)
+                ON DELETE CASCADE
+        );
+
+        CREATE TABLE finding_research_dimension_mappings (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            finding_id INTEGER NOT NULL,
+            dimension_id TEXT NOT NULL CHECK (length(trim(dimension_id)) > 0),
+            UNIQUE (finding_id, dimension_id),
+            FOREIGN KEY (finding_id)
+                REFERENCES research_findings(id)
+                ON DELETE CASCADE
+        );
+
         CREATE TABLE validation_attempts (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             run_id INTEGER NOT NULL,
@@ -159,6 +179,16 @@ def db():
     """, [
         (1, "solar_epc_fit", "supports"),
         (1, "tender_activity", "contradicts"),
+    ])
+
+    connection.executemany("""
+        INSERT INTO candidate_research_dimension_mappings (
+            candidate_id, dimension_id
+        )
+        VALUES (?, ?)
+    """, [
+        (1, "products"),
+        (1, "technical_capabilities"),
     ])
 
     connection.execute("""
@@ -298,6 +328,22 @@ def test_accept_inconclusive_candidate_transfers_criterion_mappings(db):
 
     assert mappings[1]["criterion"] == "tender_activity"
     assert mappings[1]["evidence_direction"] == "contradicts"
+
+
+def test_accept_inconclusive_candidate_transfers_research_dimensions(db):
+    result = review(db, "accepted")
+
+    mappings = db.execute("""
+        SELECT dimension_id
+        FROM finding_research_dimension_mappings
+        WHERE finding_id = ?
+        ORDER BY dimension_id
+    """, (result["finding_id"],)).fetchall()
+
+    assert [row["dimension_id"] for row in mappings] == [
+        "products",
+        "technical_capabilities",
+    ]
 
 
 def test_reject_inconclusive_candidate_does_not_create_finding(db):
