@@ -387,7 +387,51 @@ CREATE TABLE IF NOT EXISTS candidate_criterion_mappings (
     UNIQUE (candidate_id, criterion)
 );
 
--- 13. Validation attempts
+
+-- 13. Research dimension mappings
+-- Dimensions classify findings by research topic.
+-- They are independent of product qualification criteria.
+
+CREATE TABLE IF NOT EXISTS candidate_research_dimension_mappings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+    candidate_id INTEGER NOT NULL,
+    dimension_id TEXT NOT NULL
+        CHECK (length(trim(dimension_id)) > 0),
+
+    FOREIGN KEY (candidate_id)
+        REFERENCES extraction_candidates(id)
+        ON DELETE CASCADE,
+
+    UNIQUE (candidate_id, dimension_id)
+);
+
+
+CREATE TABLE IF NOT EXISTS finding_research_dimension_mappings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+    finding_id INTEGER NOT NULL,
+    dimension_id TEXT NOT NULL
+        CHECK (length(trim(dimension_id)) > 0),
+
+    FOREIGN KEY (finding_id)
+        REFERENCES research_findings(id)
+        ON DELETE CASCADE,
+
+    UNIQUE (finding_id, dimension_id)
+);
+
+
+-- Indexes for dimension-based research queries
+
+CREATE INDEX IF NOT EXISTS idx_candidate_research_dimension
+ON candidate_research_dimension_mappings(dimension_id);
+
+CREATE INDEX IF NOT EXISTS idx_finding_research_dimension
+ON finding_research_dimension_mappings(dimension_id);
+
+
+-- 14. Validation attempts
 -- Each attempt represents one execution of candidate validation
 -- for a research run. An attempt may cover all candidates or
 -- a selected subset during a retry.

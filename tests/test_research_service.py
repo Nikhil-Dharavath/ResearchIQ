@@ -388,3 +388,40 @@ def test_failed_persistence_rolls_back_entire_run(
     assert run_count == 0
     assert source_count == 0
     assert candidate_count == 0
+
+
+
+def test_research_dimensions_are_persisted(
+    connection, run_data, sources
+):
+    extraction = CompanyResearchExtraction(
+        findings=[
+            {
+                "title": "Company identity",
+                "finding": "The company was established in 1991.",
+                "source_key": "SRC-001",
+                "research_dimensions": [
+                    "identity",
+                    "corporate_developments",
+                ],
+                "evidence_quote": "established in 1991",
+                "confidence": "high",
+            }
+        ]
+    )
+
+    result = persist_research_extraction(
+        connection, run_data, sources, extraction
+    )
+
+    mappings = connection.execute("""
+        SELECT dimension_id
+        FROM candidate_research_dimension_mappings
+        WHERE candidate_id = ?
+        ORDER BY dimension_id
+    """, (result["candidate_ids"][0],)).fetchall()
+
+    assert [row["dimension_id"] for row in mappings] == [
+        "corporate_developments",
+        "identity",
+    ]

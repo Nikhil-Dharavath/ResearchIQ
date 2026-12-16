@@ -1,4 +1,3 @@
-
 import json
 import sqlite3
 
@@ -177,7 +176,23 @@ def persist_research_extraction(
                         mapping.evidence_direction,
                     ))
 
-                # 5. Mark run completed
+                # --------------------------------------------
+                # 5. Save research dimension mappings
+                # --------------------------------------------
+
+                for dimension_id in finding.research_dimensions:
+                    connection.execute("""
+                        INSERT INTO candidate_research_dimension_mappings (
+                            candidate_id,
+                            dimension_id
+                        )
+                        VALUES (?, ?)
+                    """, (
+                        candidate_id,
+                        dimension_id,
+                    ))
+
+            # 6. Mark run completed
             connection.execute("""
             UPDATE research_runs
             SET status = ?, completed_at = CURRENT_TIMESTAMP

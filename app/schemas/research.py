@@ -1,8 +1,7 @@
-
 from datetime import date
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, HttpUrl
+from pydantic import BaseModel, Field, HttpUrl, field_validator
 
 
 # ============================================================
@@ -323,6 +322,21 @@ class ExtractedResearchFinding(BaseModel):
     criterion_mappings: list[CriterionEvidenceMapping] = Field(
         default_factory=list
     )
+
+    # Research-topic classifications are independent of
+    # product qualification criteria.
+    research_dimensions: list[str] = Field(default_factory=list)
+
+    @field_validator("research_dimensions")
+    @classmethod
+    def validate_research_dimensions(cls, dimensions: list[str]) -> list[str]:
+        if any(not dimension.strip() for dimension in dimensions):
+            raise ValueError("Research dimension IDs cannot be blank.")
+
+        if len(dimensions) != len(set(dimensions)):
+            raise ValueError("Research dimension IDs must be unique.")
+
+        return dimensions
 
     evidence_quote: str = Field(min_length=3)
     confidence: ConfidenceLevel = "medium"

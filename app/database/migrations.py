@@ -177,3 +177,68 @@ def migrate_research_review_decisions(
     except Exception:
         connection.rollback()
         raise
+
+
+
+
+
+def migrate_research_dimensions(
+    connection: sqlite3.Connection,
+) -> None:
+    """
+    Add dimension mappings for extracted candidates
+    and promoted research findings.
+    """
+
+    connection.execute("BEGIN IMMEDIATE")
+
+    try:
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS candidate_research_dimension_mappings (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+                candidate_id INTEGER NOT NULL,
+                dimension_id TEXT NOT NULL
+                    CHECK (length(trim(dimension_id)) > 0),
+
+                UNIQUE (candidate_id, dimension_id),
+
+                FOREIGN KEY (candidate_id)
+                    REFERENCES extraction_candidates(id)
+                    ON DELETE CASCADE
+            )
+        """)
+
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS finding_research_dimension_mappings (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+                finding_id INTEGER NOT NULL,
+                dimension_id TEXT NOT NULL
+                    CHECK (length(trim(dimension_id)) > 0),
+
+                UNIQUE (finding_id, dimension_id),
+
+                FOREIGN KEY (finding_id)
+                    REFERENCES research_findings(id)
+                    ON DELETE CASCADE
+            )
+        """)
+
+        connection.execute("""
+            CREATE INDEX IF NOT EXISTS
+            idx_candidate_research_dimension
+            ON candidate_research_dimension_mappings(dimension_id)
+        """)
+
+        connection.execute("""
+            CREATE INDEX IF NOT EXISTS
+            idx_finding_research_dimension
+            ON finding_research_dimension_mappings(dimension_id)
+        """)
+
+        connection.commit()
+
+    except Exception:
+        connection.rollback()
+        raise

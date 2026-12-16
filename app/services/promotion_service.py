@@ -1,4 +1,3 @@
-
 import sqlite3
 
 
@@ -19,7 +18,7 @@ def promote_candidate(
     Promotion is atomic:
     1. Verify the candidate and its latest validation results.
     2. Create a research finding.
-    3. Transfer criterion mappings.
+    3. Transfer criterion and research-dimension mappings.
     4. Link the candidate to the new finding.
 
     Repeated promotion is idempotent.
@@ -71,25 +70,22 @@ def promote_candidate(
         # completed attempt for this candidate.
         validation_rows = connection.execute(
             """
-
             SELECT vr.validation_type, vr.status
             FROM candidate_validation_results vr
             JOIN validation_attempts va ON va.id = vr.attempt_id
             WHERE vr.candidate_id = ?
-            AND va.id = (
-                SELECT id
-                FROM validation_attempts
-                WHERE run_id = ?
+              AND va.id = (
+                  SELECT id
+                  FROM validation_attempts
+                  WHERE run_id = ?
                     AND status = 'completed'
-                ORDER BY attempt_number DESC
-                LIMIT 1
-            )
-
+                  ORDER BY attempt_number DESC
+                  LIMIT 1
+              )
             """,
             (
                 candidate_id,
-                candidate["run_id"]
-
+                candidate["run_id"],
             ),
         ).fetchall()
 
@@ -211,7 +207,25 @@ def promote_candidate(
             (finding_id, candidate_id),
         )
 
-        # 7. Link the candidate to its promoted finding.
+        # 7. Transfer research-dimension mappings.
+        # Dimensions classify the finding; they do not affect
+        # evidence validation or promotion eligibility.
+        connection.execute(
+            """
+            INSERT INTO finding_research_dimension_mappings (
+                finding_id,
+                dimension_id
+            )
+            SELECT
+                ?,
+                dimension_id
+            FROM candidate_research_dimension_mappings
+            WHERE candidate_id = ?
+            """,
+            (finding_id, candidate_id),
+        )
+
+        # 8. Link the candidate to its promoted finding.
         connection.execute(
             """
             UPDATE extraction_candidates

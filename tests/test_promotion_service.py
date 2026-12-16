@@ -76,7 +76,27 @@ def db():
                 REFERENCES research_findings(id)
         );
 
-                CREATE TABLE validation_attempts (
+        CREATE TABLE candidate_research_dimension_mappings (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            candidate_id INTEGER NOT NULL,
+            dimension_id TEXT NOT NULL,
+            UNIQUE (candidate_id, dimension_id),
+            FOREIGN KEY (candidate_id)
+                REFERENCES extraction_candidates(id)
+                ON DELETE CASCADE
+        );
+
+        CREATE TABLE finding_research_dimension_mappings (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            finding_id INTEGER NOT NULL,
+            dimension_id TEXT NOT NULL,
+            UNIQUE (finding_id, dimension_id),
+            FOREIGN KEY (finding_id)
+                REFERENCES research_findings(id)
+                ON DELETE CASCADE
+        );
+
+        CREATE TABLE validation_attempts (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             run_id INTEGER NOT NULL,
             attempt_number INTEGER NOT NULL,
@@ -147,6 +167,19 @@ def db():
         [
             (1, "solar_epc_fit", "supports"),
             (1, "tender_activity", "contradicts"),
+        ],
+    )
+
+    connection.executemany(
+        """
+        INSERT INTO candidate_research_dimension_mappings (
+            candidate_id, dimension_id
+        )
+        VALUES (?, ?)
+        """,
+        [
+            (1, "products"),
+            (1, "technical_capabilities"),
         ],
     )
 
@@ -511,3 +544,66 @@ def test_latest_completed_attempt_is_authoritative(db):
     ).fetchone()[0]
 
     assert count == 0
+
+def test_research_dimensions_are_transferred(db):
+    result = promote_candidate(db, 1)
+
+    mappings = db.execute(
+        """
+        SELECT dimension_id
+        FROM finding_research_dimension_mappings
+        WHERE finding_id = ?
+        ORDER BY dimension_id
+        """,
+        (result["finding_id"],),
+    ).fetchall()
+
+    assert [row["dimension_id"] for row in mappings] == [
+        "products",
+        "technical_capabilities",
+    ]
+
+
+def test_candidate_without_research_dimensions_can_be_promoted(db):
+    db.execute(
+        """
+        DELETE FROM candidate_research_dimension_mappings
+        WHERE candidate_id = 1
+        """
+    )
+    db.commit()
+
+    result = promote_candidate(db, 1)
+
+    assert result["promoted"] is True
+
+    count = db.execute(
+        """
+        SELECT COUNT(*)
+        FROM finding_research_dimension_mappings
+        WHERE finding_id = ?
+        """,
+        (result["finding_id"],),
+    ).fetchone()[0]
+
+    assert count == 0
+
+
+def test_repeated_promotion_does_not_duplicate_dimension_mappings(db):
+    first = promote_candidate(db, 1)
+    second = promote_candidate(db, 1)
+
+    assert first["promoted"] is True
+    assert second["status"] == "already_promoted"
+
+    count = db.execute(
+        """
+        SELECT COUNT(*)
+        FROM finding_research_dimension_mappings
+        WHERE finding_id = ?
+        """,
+        (first["finding_id"],),
+    ).fetchone()[0]
+
+    assert count == 2
+

@@ -77,6 +77,26 @@ def connection():
                 REFERENCES research_findings(id)
         );
 
+        CREATE TABLE candidate_research_dimension_mappings (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            candidate_id INTEGER NOT NULL,
+            dimension_id TEXT NOT NULL,
+            UNIQUE (candidate_id, dimension_id),
+            FOREIGN KEY (candidate_id)
+                REFERENCES extraction_candidates(id)
+                ON DELETE CASCADE
+        );
+
+        CREATE TABLE finding_research_dimension_mappings (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            finding_id INTEGER NOT NULL,
+            dimension_id TEXT NOT NULL,
+            UNIQUE (finding_id, dimension_id),
+            FOREIGN KEY (finding_id)
+                REFERENCES research_findings(id)
+                ON DELETE CASCADE
+        );
+
         CREATE TABLE validation_attempts (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             run_id INTEGER NOT NULL,
