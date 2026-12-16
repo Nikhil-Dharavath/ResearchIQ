@@ -1,0 +1,30 @@
+
+from fastapi import FastAPI
+
+from app.routes.research import (
+    router as research_router,
+    validation_router,
+)
+from app.routes.companies import router as companies_router
+from app.routes.review import router as review_router
+
+from app.database.init_db import init_db
+
+
+init_db()
+
+app = FastAPI(
+    title="AI Sales Agent",
+    description="Prospect Intelligence and Sales Preparation System",
+    version="0.1.0",
+)
+
+app.include_router(companies_router)
+app.include_router(research_router)
+app.include_router(validation_router)
+app.include_router(review_router)
+
+
+@app.get("/health")
+def health_check():
+    return {"status": "healthy"}

@@ -1,0 +1,8 @@
+{
+  "example_id": "SEM-001",
+  "finding": "The company completed 25 MW of solar EPC projects.",
+  "evidence_quote": "The company completed 25 MW of solar projects.",
+  "source_context": "...",
+  "expected_verdict": "supported",
+  "annotation_reasoning": "The source directly establishes the project capacity and completion."
+}
