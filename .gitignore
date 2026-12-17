@@ -29,3 +29,8 @@ frontend/build/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Build and distribution
+build/
+dist/
+*.egg-info/
