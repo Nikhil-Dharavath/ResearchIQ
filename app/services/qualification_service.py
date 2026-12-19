@@ -1,9 +1,33 @@
 
+import sqlite3
+
 from app.schemas.qualification import (
     QualificationRequest,
     QualificationResponse,
     CriterionScore,
 )
+from app.services.accepted_evidence_aggregation import (
+    aggregate_accepted_evidence,
+)
+from app.services.qualification_adapter import build_qualification_request
+
+
+def qualify_from_accepted_findings(
+    connection: sqlite3.Connection,
+    company_id: int,
+    config: dict,
+) -> QualificationResponse:
+    """Score a company from its human-accepted findings only."""
+
+    aggregation = aggregate_accepted_evidence(
+        connection,
+        company_id,
+        config["product_id"],
+        config,
+    )
+    request = build_qualification_request(company_id, aggregation, config)
+
+    return qualify_company(request, config)
 
 
 def qualify_company(

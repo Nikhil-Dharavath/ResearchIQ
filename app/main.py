@@ -6,6 +6,7 @@ from app.routes.research import (
     validation_router,
 )
 from app.routes.companies import router as companies_router
+from app.routes.qualification import router as qualification_router
 from app.routes.review import router as review_router
 
 from app.database.init_db import init_db
@@ -25,6 +26,7 @@ app.include_router(research_router)
 app.include_router(validation_router)
 app.include_router(review_router)
 app.include_router(research_intelligence_router)
+app.include_router(qualification_router)
 
 
 

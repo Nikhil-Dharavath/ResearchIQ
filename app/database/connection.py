@@ -11,6 +11,9 @@ DB_PATH = PROJECT_ROOT / "data" / "sales_agent.db"
 
 
 def get_connection():
+    # A clean clone has no data folder, because databases are not committed.
+    DB_PATH.parent.mkdir(exist_ok=True)
+
     connection = sqlite3.connect(DB_PATH)
 
     # Return database rows as dictionary-like objects

@@ -1,8 +1,8 @@
 
 from app.ai.research_pipeline import research_company
 
-from app.configurations.tenderiq import (
-    TENDERIQ_QUALIFICATION_CONFIG,
+from app.configurations.defence_indigenisation import (
+    DEFENCE_INDIGENISATION_CONFIG,
 )
 from app.services.qualification_adapter import (
     build_qualification_request,
@@ -10,30 +10,27 @@ from app.services.qualification_adapter import (
 from app.services.qualification_service import qualify_company
 
 
+# A fictional company, so the demo makes no claims about a real one.
 source_material = """
 
-Company: SunPeak Energy
+Company: Example Precision Works
 
-SunPeak Energy is an Indian solar EPC company.
+Example Precision Works machines aluminium and stainless steel
+components up to 400 mm in diameter.
 
-The company has completed 25 MW of commercial and
-industrial rooftop solar projects.
+The company is certified to ISO 9001:2015.
 
-Its services include engineering, procurement,
-installation and commissioning of solar systems.
+It has supplied machined brackets to a railway coach manufacturer
+since 2019.
 
-The company operates from Hyderabad.
-
-The supplied material does not mention government
-tender participation or the existence of a dedicated
-bidding team.
+Its workshop in Faridabad has 12 CNC machines.
 """
 
 
-# Stage 1: Research the company using the TenderIQ configuration.
+# Stage 1: Research the company using the defence configuration.
 result = research_company(
     source_material,
-    TENDERIQ_QUALIFICATION_CONFIG,
+    DEFENCE_INDIGENISATION_CONFIG,
 )
 
 
@@ -73,12 +70,12 @@ if result["aggregation"] is not None:
     qualification_request = build_qualification_request(
         company_id=1,
         aggregation=result["aggregation"],
-        config=TENDERIQ_QUALIFICATION_CONFIG,
+        config=DEFENCE_INDIGENISATION_CONFIG,
     )
 
     qualification = qualify_company(
         qualification_request,
-        TENDERIQ_QUALIFICATION_CONFIG,
+        DEFENCE_INDIGENISATION_CONFIG,
     )
 
     print(

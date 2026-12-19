@@ -1,218 +1,135 @@
 # ResearchIQ
 
-**An evidence-driven research intelligence platform built with Python, FastAPI and LLM-powered research workflows.**
+**Evidence-backed research on Indian manufacturers, where no AI claim counts until a person accepts it.**
 
-ResearchIQ is an evolving AI engineering project focused on transforming source material into structured, traceable and reviewable research intelligence.
+Defence organisations publish items they want made in India. A small manufacturer has to work out which items it could make, what it lacks and what to check next. ResearchIQ is being built to answer that with a source behind every claim.
 
-The project explores how LLM-based extraction can be combined with deterministic validation, evidence provenance, human review and structured data retrieval to build more reliable AI research systems.
+It already turns source documents into checked, human-reviewed findings and scores a company against defence manufacturing criteria. Matching a company to individual items comes next.
 
-> **Project status:** Active development. The current implementation includes company research orchestration, structured extraction, evidence validation, candidate review, finding promotion and research-intelligence APIs. Broader research-agent and dossier-ingestion capabilities are under development.
+> **Status:** in active development. The backend works and is tested. It runs locally on SQLite and is not deployed. The frontend is a static mock-up with placeholder numbers. The problem has not yet been confirmed through interviews with manufacturers.
 
----
+## Where it is heading
 
-## Objectives
+ResearchIQ is the first project in a wider plan: build dependable AI components once, then reuse them in later products. The evidence checks, human review and rule-based scoring are written to work from a configuration, so a different project can supply its own criteria. Defence manufacturing is the first use.
 
-ResearchIQ aims to develop an architecture for:
+## How it works
 
-- Extracting structured intelligence from source documents.
-- Preserving the relationship between findings and their evidence.
-- Validating source attribution, evidence quotations and semantic entailment.
-- Separating model-generated candidates from accepted findings.
-- Supporting human review of uncertain or inconclusive results.
-- Organising findings using configurable research dimensions.
-- Exposing accepted intelligence through APIs.
-
-The initial application direction is company intelligence, with a focus on India's defence industrial ecosystem through the TenderIQ domain configuration.
-
-## Current capabilities
-
-| Component | Implementation |
-|---|---|
-| Backend API | FastAPI |
-| Data validation | Pydantic |
-| Database | SQLite |
-| LLM integration | OpenAI API |
-| Research extraction | Structured LLM outputs |
-| Evidence validation | Source attribution, quotation authenticity and semantic entailment |
-| Candidate lifecycle | Extraction, validation, review and promotion |
-| Research organisation | Research-dimension mappings |
-| Retrieval | Company and dimension-based research APIs |
-| Testing | Pytest |
-
-### Research pipeline
-
-The current research workflow follows this sequence:
-
-1. Register or retrieve a company.
-2. Supply source material for research.
-3. Apply a product-specific research configuration.
-4. Generate structured research findings using an LLM.
-5. Persist extracted candidates and source records.
-6. Validate source attribution and evidence quotations.
-7. Evaluate semantic entailment.
-8. Route inconclusive candidates for human review.
-9. Promote eligible candidates into accepted research findings.
-10. Retrieve accepted findings through research-intelligence APIs.
-
-### Evidence and validation
-
-ResearchIQ separates model-generated extraction candidates from accepted research findings.
-
-The validation workflow includes:
-
-- Source attribution validation.
-- Evidence quotation authenticity checks.
-- Semantic entailment evaluation.
-- Persisted validation attempts and results.
-- Human review for inconclusive cases.
-
-This separation is intended to prevent every LLM-generated claim from automatically becoming accepted intelligence.
-
-## Architecture
-
-The application is organised into several layers:
-
-- `app/ai/` — LLM client, research extraction, evidence validation, semantic entailment and candidate validation.
-- `app/configurations/` — Product-specific research and qualification configuration.
-- `app/studio/configurations/` — Domain-level intelligence configuration.
-- `app/database/` — Database schema, connection management and migrations.
-- `app/schemas/` — Pydantic request and response models.
-- `app/services/` — Research orchestration, persistence, validation, promotion, review, qualification and retrieval.
-- `app/routes/` — FastAPI endpoints.
-- `app/evaluation/` — Evaluation and benchmarking utilities.
-- `tests/` — Automated tests.
-
-## API capabilities
-
-The current API includes:
-
-| Capability | Endpoint |
-|---|---|
-| Create company | `POST /companies/` |
-| List companies | `GET /companies/` |
-| Search companies | `GET /companies/search?q=...` |
-| Retrieve company | `GET /companies/{company_id}` |
-| Execute company research | `POST /companies/{company_id}/research` |
-| Validate research candidates | `POST /research-runs/{run_id}/validate-candidates` |
-| Retrieve pending review queue | `GET /research-candidates/pending-review` |
-| Review candidate | `POST /research-candidates/{candidate_id}/review` |
-| Retrieve company findings | `GET /companies/{company_id}/research-findings` |
-| Retrieve findings by dimension | `GET /research-findings/by-dimension/{dimension_id}` |
-| Retrieve individual finding | `GET /research-findings/{finding_id}` |
-| Health check | `GET /health` |
-
-Interactive API documentation is available through FastAPI's `/docs` endpoint when the application is running.
-
-## Technology stack
-
-- Python
-- FastAPI
-- Pydantic
-- SQLite
-- OpenAI API
-- Pytest
-- Uvicorn
-
-## Local development
-
-### Prerequisites
-
-- Python
-- Git
-- An OpenAI API key
-- A configured model name
-
-### Clone the repository
-
-```bash
-git clone https://github.com/Nikhil-Dharavath/ResearchIQ.git
-cd ResearchIQ
+```mermaid
+flowchart LR
+    S["Source documents"] --> E["Extract findings<br/>(LLM)"]
+    E --> V{"Three checks"}
+    V -->|Any fails| X["Rejected"]
+    V -->|Pass or uncertain| H{"Human review"}
+    H -->|Rejected| X
+    H -->|Accepted| F["Accepted findings"]
+    F --> Q["Score against<br/>defence criteria"]
+    Q -.-> M["Match to items"]
+    M -.-> B["Cited brief"]
 ```
 
-### Create a virtual environment
+Dotted steps are planned.
 
-Windows PowerShell:
+Each finding goes through three checks:
+
+1. **Source attribution:** does it point to a source in this research run?
+2. **Quote authenticity:** does the quoted text appear in that source?
+3. **Semantic entailment:** does the quote support the claim? A second LLM call judges this.
+
+## Design decisions
+
+| Decision | Why | Cost |
+|---|---|---|
+| Candidates and accepted findings are stored separately | Model output can be wrong, so it never becomes fact by default | More tables, and a promotion step |
+| A person reviews every finding, including those that pass all checks | Someone may spend money based on the result | Slower, and needs a reviewer |
+| Plain checks run before the LLM check | An invented quote is caught without paying for a model call | Paraphrased quotes are rejected |
+| Scoring uses fixed rules, not an LLM | The same evidence always gives the same score, and each point can be traced | Rules need maintaining |
+| Missing information is `unknown`, never "no" | A website that omits a certificate does not prove there is none | Many companies start as `insufficient_evidence` |
+| Criteria live in configuration | A new sector needs a new file, not a new pipeline | The configuration must be validated |
+| Each run stores its configuration, model and prompt version | Old results can still be explained after a change | Some duplicated data |
+
+## Defence criteria
+
+Process capability, materials and size range, quality certification, testing, related supply history and production capacity.
+
+They are weighted equally for now. Weights will change when manufacturers and buyers tell us what matters most. See [defence_indigenisation.py](app/configurations/defence_indigenisation.py).
+
+## Run it locally
+
+You need Python, Git, and an OpenAI API key for research. The tests do not need a key.
 
 ```powershell
+git clone https://github.com/Nikhil-Dharavath/ResearchIQ.git
+cd ResearchIQ
 python -m venv .venv
 .venv\Scripts\Activate.ps1
-```
-
-### Configure environment variables
-
-Create a `.env` file in the project root:
-
-```env
-OPENAI_API_KEY=your_api_key
-OPENAI_MODEL=your_model_name
-```
-
-Do not commit `.env` or expose API credentials.
-
-### Install dependencies
-
-```bash
 pip install -r requirements.txt
+copy .env.example .env
 ```
 
-### Run the application
+Add your key and model name to `.env`, then start the app:
 
-```bash
+```powershell
 uvicorn app.main:app --reload
 ```
 
-API documentation:
+Open http://127.0.0.1:8000/docs to try the API. The database is created on first start.
 
-```text
-http://127.0.0.1:8000/docs
-```
+Run the tests:
 
-Health check:
-
-```text
-http://127.0.0.1:8000/health
-```
-
-### Run tests
-
-```bash
+```powershell
 python -m pytest -q
 ```
 
-## Engineering principles
+## API
 
-ResearchIQ is being developed around the following principles:
+| Step | Endpoint |
+|---|---|
+| Add a company | `POST /companies/` |
+| List, search or get companies | `GET /companies/`, `/companies/search?q=...`, `/companies/{company_id}` |
+| Research it from supplied sources | `POST /companies/{company_id}/research` |
+| Check a run's findings again | `POST /research-runs/{run_id}/validate-candidates` |
+| See what needs review | `GET /research-candidates/pending-review` |
+| Accept or reject a finding | `POST /research-candidates/{candidate_id}/review` |
+| Read accepted findings | `GET /companies/{company_id}/research-findings` |
+| Read findings by research dimension | `GET /research-findings/by-dimension/{dimension_id}` |
+| Read one finding | `GET /research-findings/{finding_id}` |
+| **Score the company** | `GET /companies/{company_id}/qualification` |
+| Health check | `GET /health` |
 
-1. **Evidence before acceptance:** Model-generated claims should not automatically become accepted findings.
-2. **Traceability:** Findings should retain their relationship with source material.
-3. **Separation of concerns:** LLM extraction, deterministic validation, persistence and retrieval should have distinct responsibilities.
-4. **Human oversight:** Inconclusive results should be reviewable rather than silently accepted.
-5. **Configuration-driven research:** Research criteria and domain requirements should be configurable.
-6. **Testability:** Important system behaviours should be covered by automated tests.
+## Code layout
+
+| Folder | Contents |
+|---|---|
+| `app/ai/` | Extraction, quote checks and the entailment judge |
+| `app/services/` | Research workflow, validation, promotion, review and scoring |
+| `app/routes/` | API endpoints |
+| `app/configurations/` | Scoring criteria |
+| `app/database/` | Schema, connection and migrations |
+| `tests/` | Automated tests, with model calls faked |
+| `engineering_lab/` | Small learning exercises, separate from the app |
+
+[test_qualification_routes.py](tests/test_qualification_routes.py) follows one company through the API from research to review to score.
+
+## Known limits
+
+- Sources are supplied by the user. ResearchIQ does not search the web yet.
+- Quotes are checked against the text supplied. If that text is an AI-written report, a match shows only that the report said it, not that the original source did.
+- The API currently uses the defence criteria only. Other configurations work in code.
+- Extraction accuracy has not been measured yet.
+- There is no login or access control, so do not expose it to the internet.
+- If a model call still fails after the OpenAI client's own retries, the research request fails. Findings extracted before the failure stay saved but unchecked.
 
 ## Roadmap
 
-Planned engineering milestones include:
-
-- Canonical research output contract.
-- Structured research-package ingestion.
-- Multi-source evidence relationships.
-- Expanded entity and relationship modelling.
-- Research Intelligence Framework integration.
-- Reusable agent runtime and orchestration.
-- Research quality evaluation and observability.
-- Deployment and production hardening.
-
-These are development objectives, not claims of completed functionality.
-
-## Project direction
-
-ResearchIQ is being developed as a foundation for a broader AI engineering platform, with specialised research applications such as TenderIQ.
-
-The long-term objective is to explore reusable infrastructure for evidence-driven research, specialised AI agents and structured intelligence workflows.
+1. PostgreSQL and Docker, with tests on every push
+2. Import of AI-written research dossiers, checked against their original sources
+3. Defence items, and matching a company to each one
+4. Measured extraction quality, with before-and-after reports
+5. Cited answers over stored evidence
+6. A research agent that stops for approval
+7. Browser interface, access control and cloud deployment
+8. A pilot with a real manufacturer
 
 ---
 
-**Author:** Nikhil Dharavath  
-**Repository:** https://github.com/Nikhil-Dharavath/ResearchIQ  
-**Status:** Active development
+Built by [Nikhil Dharavath](https://github.com/Nikhil-Dharavath).

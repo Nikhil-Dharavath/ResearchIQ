@@ -5,7 +5,9 @@ import sqlite3
 
 from app.ai.client import MODEL
 from app.ai.research_pipeline import research_company
-from app.configurations.tenderiq import TENDERIQ_QUALIFICATION_CONFIG
+from app.configurations.defence_indigenisation import (
+    DEFENCE_INDIGENISATION_CONFIG,
+)
 from app.schemas.research import (
     CompanyResearchRequest,
     EvidenceSourceCreate,
@@ -68,8 +70,8 @@ def run_company_research(
     """
     Orchestrate company research using a supplied product configuration.
 
-    If no configuration is supplied, TenderIQ configuration is used
-    for backward compatibility.
+    If no configuration is supplied, the defence indigenisation
+    configuration is used.
 
     Qualification remains deferred until findings are reviewed
     and explicitly accepted.
@@ -90,7 +92,7 @@ def run_company_research(
     config = (
         product_config
         if product_config is not None
-        else TENDERIQ_QUALIFICATION_CONFIG
+        else DEFENCE_INDIGENISATION_CONFIG
     )
 
     _validate_product_config(config)

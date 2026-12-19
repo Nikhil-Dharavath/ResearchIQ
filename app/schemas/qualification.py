@@ -86,13 +86,3 @@ class QualificationResponse(BaseModel):
     ]
 
     criteria: list[CriterionScore]
-
-
-QUALIFICATION_CRITERIA = {
-    "solar_epc_fit": 20,
-    "tender_activity": 25,
-    "recurring_tender_participation": 20,
-    "dedicated_bidding_team": 15,
-    "epc_execution_capability": 10,
-    "indian_market_presence": 10,
-}
