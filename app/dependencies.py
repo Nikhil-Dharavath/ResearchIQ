@@ -1,10 +1,11 @@
 from app.database.connection import get_connection
 
-
 def get_db():
-    connection = get_connection()
+    connection = None
 
     try:
+        connection = get_connection()
         yield connection
     finally:
-        connection.close()
+        if connection is not None:
+            connection.close()
