@@ -80,6 +80,8 @@ Run the tests:
 python -m pytest -q
 ```
 
+GitHub runs the same tests on Linux, and checks and builds the frontend, on [every push](.github/workflows/tests.yml).
+
 ## API
 
 | Step | Endpoint |
