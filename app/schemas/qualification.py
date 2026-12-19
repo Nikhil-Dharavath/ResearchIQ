@@ -1,5 +1,5 @@
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from typing import Literal
 
 
@@ -47,19 +47,27 @@ class QualificationRequest(BaseModel):
 
 class CriterionScore(BaseModel):
     criterion: str
-    weight: int
+    weight: int = Field(gt=0)
 
     status: QualificationStatus
 
-    points_awarded: float
+    points_awarded: float = Field(ge=0)
 
-    # Retained for compatibility with existing consumers.
     evidence: str | None = None
     source_url: str | None = None
 
     evidence_items: list[QualificationEvidence] = Field(
         default_factory=list
     )
+
+    @model_validator(mode="after")
+    def validate_points(self):
+        if self.points_awarded > self.weight:
+            raise ValueError(
+                "Points awarded cannot exceed criterion weight"
+            )
+
+        return self
 
 
 class QualificationResponse(BaseModel):
