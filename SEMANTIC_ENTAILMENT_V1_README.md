@@ -16,7 +16,7 @@ yet wire the evaluator into candidate-validation orchestration or promotion.
 
 ## Apply to your local repository
 
-From your `AI Sales Agent` project root, copy the included paths into the
+From your `ResearchIQ` project root, copy the included paths into the
 matching locations, replacing `app/schemas/research.py` and
 `app/database/schema.sql` with the included versions.
 

@@ -15,8 +15,8 @@ from app.routes.research_intelligence import router as research_intelligence_rou
 init_db()
 
 app = FastAPI(
-    title="AI Sales Agent",
-    description="Prospect Intelligence and Sales Preparation System",
+    title="ResearchIQ",
+    description="Evidence-driven research intelligence for the Indian defence industry",
     version="0.1.0",
 )
 
